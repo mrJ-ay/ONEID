@@ -84,6 +84,12 @@ class Settings(BaseSettings):
                 "http://localhost:3015/",
                 "http://127.0.0.1:3015/",
             ],
+            "cadastre": [
+                "https://cadastre-delta.vercel.app/",
+                "https://cadastre-delta.vercel.app",
+                "http://localhost:3018/",
+                "http://127.0.0.1:3018/",
+            ],
         }
         for cid, ulist in builtin_uris.items():
             cur = merged.setdefault(cid, [])
