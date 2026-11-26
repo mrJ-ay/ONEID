@@ -90,6 +90,12 @@ class Settings(BaseSettings):
                 "http://localhost:3018/",
                 "http://127.0.0.1:3018/",
             ],
+            "prison": [
+                "https://prison-gold.vercel.app/",
+                "https://prison-gold.vercel.app",
+                "http://localhost:3022/",
+                "http://127.0.0.1:3022/",
+            ],
         }
         for cid, ulist in builtin_uris.items():
             cur = merged.setdefault(cid, [])
