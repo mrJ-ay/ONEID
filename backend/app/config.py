@@ -96,6 +96,12 @@ class Settings(BaseSettings):
                 "http://localhost:3022/",
                 "http://127.0.0.1:3022/",
             ],
+            "curia": [
+                "https://curia-sigma.vercel.app/",
+                "https://curia-sigma.vercel.app",
+                "http://localhost:3025/",
+                "http://127.0.0.1:3025/",
+            ],
         }
         for cid, ulist in builtin_uris.items():
             cur = merged.setdefault(cid, [])
