@@ -102,6 +102,12 @@ class Settings(BaseSettings):
                 "http://localhost:3025/",
                 "http://127.0.0.1:3025/",
             ],
+            "veritas": [
+                "https://veritas-beta-nine.vercel.app/",
+                "https://veritas-beta-nine.vercel.app",
+                "http://localhost:3028/",
+                "http://127.0.0.1:3028/",
+            ],
         }
         for cid, ulist in builtin_uris.items():
             cur = merged.setdefault(cid, [])
