@@ -11,7 +11,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import APIRouter, Header, HTTPException, status
 from jose import JWTError, jwt
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, IPvAnyAddress
 from pwdlib import PasswordHash
 
 from app.config import get_settings
@@ -70,6 +70,12 @@ class GlobalSuspensionInput(BaseModel):
 class SiteSuspensionInput(BaseModel):
     suspended: bool
     reason: str | None = Field(default=None, max_length=500)
+
+
+class IPBanInput(BaseModel):
+    ip_address: IPvAnyAddress
+    reason: str | None = Field(default=None, max_length=500)
+    expires_in_hours: int | None = Field(default=None, ge=1, le=8760)
 
 
 # --------------------------------------------------
@@ -782,6 +788,80 @@ def admin_sites(
 ) -> list[str]:
     require_admin(authorization)
     return list(settings.client_redirect_uris.keys())
+
+
+# --------------------------------------------------
+# Admin: IP bans
+# --------------------------------------------------
+
+@router.get("/admin/ip-bans")
+def admin_ip_bans(
+    authorization: str | None = Header(default=None),
+) -> list[dict[str, Any]]:
+    require_admin(authorization)
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT ip_address::text AS ip_address, reason, created_by,
+                   created_at, expires_at
+            FROM oneid_ip_bans
+            WHERE expires_at IS NULL OR expires_at > NOW()
+            ORDER BY created_at DESC
+            """
+        ).fetchall()
+    return rows
+
+
+@router.post("/admin/ip-bans", status_code=status.HTTP_201_CREATED)
+def create_ip_ban(
+    payload: IPBanInput,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    admin = require_admin(authorization)
+    ip = str(payload.ip_address)
+    reason = payload.reason.strip() if payload.reason else None
+    expires_at = (
+        datetime.now(timezone.utc) + timedelta(hours=payload.expires_in_hours)
+        if payload.expires_in_hours is not None
+        else None
+    )
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            INSERT INTO oneid_ip_bans
+                (ip_address, reason, created_by, expires_at)
+            VALUES (%s::inet, %s, %s, %s)
+            ON CONFLICT (ip_address) DO UPDATE
+            SET reason = EXCLUDED.reason,
+                created_by = EXCLUDED.created_by,
+                created_at = NOW(),
+                expires_at = EXCLUDED.expires_at
+            RETURNING ip_address::text AS ip_address, reason, created_by,
+                      created_at, expires_at
+            """,
+            (ip, reason, admin["username"], expires_at),
+        ).fetchone()
+    return row
+
+
+@router.delete("/admin/ip-bans")
+def delete_ip_ban(
+    ip_address: IPvAnyAddress,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    require_admin(authorization)
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            DELETE FROM oneid_ip_bans
+            WHERE ip_address = %s::inet
+            RETURNING ip_address::text AS ip_address
+            """,
+            (str(ip_address),),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="차단된 IP를 찾을 수 없습니다.")
+    return {"ip_address": row["ip_address"], "deleted": True}
 
 
 @router.delete("/admin/users/{user_id}")
