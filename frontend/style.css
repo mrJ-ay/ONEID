@@ -73,3 +73,35 @@ small { display: block; margin-top: 6px; color: #7a857c; font-size: 11px; font-w
 .site-chip.banned { border-color: #e5b4ad; background: #fdf0ee; color: #a53527; }
 .admin-empty { padding: 48px 20px; text-align: center; background: #fff; border: 1px solid #e0e5de; border-radius: 14px; color: #758078; font-size: 14px; }
 @media (max-width: 680px) { .admin-head { padding: 24px 20px; } .admin-stats { width: 100%; grid-template-columns: repeat(2, 1fr); } }
+
+
+/* IP access control */
+.ip-ban-panel { margin: 0 0 22px; padding: 24px; background: #fff; border: 1px solid #e0e5de; border-radius: 14px; box-shadow: 0 8px 24px #17271908; }
+.ip-ban-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ip-ban-heading h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.02em; }
+.ip-ban-heading .eyebrow { margin-bottom: 8px; }
+.ip-ban-heading .intro { margin: 0; font-size: 13px; }
+.ip-ban-note, .optional-label { color: #788279; font-size: 11px; font-weight: 500; }
+.ip-ban-form { display: grid; grid-template-columns: minmax(190px, 1.2fr) minmax(120px, .7fr) minmax(180px, 1fr) auto; align-items: end; gap: 12px; margin: 22px 0; }
+.ip-ban-form label { margin: 0; }
+.ip-ban-form input, .ip-ban-form select { display: block; width: 100%; height: 44px; margin-top: 7px; padding: 0 11px; border: 1px solid #d8ded8; border-radius: 7px; background: #fcfdfb; color: #202a24; font: inherit; font-size: 13px; }
+.ip-ban-form .button { min-height: 44px; white-space: nowrap; }
+.ip-ban-list { display: grid; gap: 8px; }
+.ip-ban-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid #eee3e1; border-radius: 10px; background: #fffaf9; }
+.ip-ban-details { min-width: 0; }
+.ip-address { margin-right: 7px; font: 700 14px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+.ip-ban-card .user-meta { overflow-wrap: anywhere; }
+.ip-ban-card .button { flex: 0 0 auto; }
+@media (max-width: 760px) {
+  .ip-ban-panel { padding: 20px 16px; }
+  .ip-ban-form { grid-template-columns: 1fr 1fr; }
+  .ip-ban-form label:first-child, .ip-ban-form label:nth-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 440px) {
+  .ip-ban-heading { display: block; }
+  .ip-ban-note { display: block; margin-top: 9px; }
+  .ip-ban-form { grid-template-columns: 1fr; }
+  .ip-ban-form label:first-child, .ip-ban-form label:nth-child(3) { grid-column: auto; }
+  .ip-ban-form .button { width: 100%; }
+  .ip-ban-card { align-items: flex-start; flex-direction: column; }
+}
