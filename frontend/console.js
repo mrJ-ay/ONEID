@@ -43,7 +43,7 @@ function buildFrontendSnippet(clientId) {
 <button onclick="OneID.login()">ONEID로 로그인</button>`;
 }
 
-function buildRestSnippet() {
+function buildRestSnippet(apiKey = "발급받은_API_KEY") {
   return `// 웹이 아니어도(게임·앱·봇·서버) HTTP 요청만으로 바로 로그인 & 검증 가능
 // 1) 직접 로그인
 const loginRes = await fetch("${oneidOrigin}/api/auth/login", {
@@ -58,11 +58,90 @@ const verifyRes = await fetch("${oneidOrigin}/api/v1/token/verify", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "X-API-Key": "발급받은_API_KEY"
+    "X-API-Key": "${apiKey}"
   },
   body: JSON.stringify({ token: access_token })
 });
 const verified = await verifyRes.json(); // { valid: true, user: { id, username, nickname, role } }`;
+}
+
+function buildReadmeMarkdown(client, apiKey) {
+  const keyText = apiKey || "<기존_발급받은_API_KEY>";
+  const uris = (client.redirect_uris || []).map((u) => `- \`${u}\``).join("\n") || "- (없음)";
+  const feSnippet = buildFrontendSnippet(client.client_id);
+  const restSnippet = buildRestSnippet(keyText);
+
+  return `# ONEID 연동 가이드 (${client.app_name || client.client_id})
+
+> 환경변수 설정이나 ONEID 서버 재배포 없이 바로 연결해 쓰는 통합 로그인 가이드입니다.
+
+## 1. 앱 정보
+- **ONEID 서버**: \`${oneidOrigin}\`
+- **서비스 이름**: ${client.app_name || client.client_id}
+- **Client ID**: \`${client.client_id}\`
+- **API Key**: \`${keyText}\`
+- **등록된 Redirect URIs**:
+${uris}
+
+---
+
+## 2. 브라우저(웹) 연동 — 3줄 SDK
+HTML/JS 프로젝트에 아래 코드를 넣으면 PKCE 로그인, 콜백 처리, 유저 정보 조회가 바로 동작합니다.
+
+\`\`\`html
+${feSnippet}
+\`\`\`
+
+---
+
+## 3. 범용 REST API 연동 (게임 · 모바일 · 데스크톱 · 봇 · 백엔드)
+웹이 아닌 환경에서도 HTTP 요청만으로 로그인과 토큰 검증을 할 수 있습니다.
+
+\`\`\`javascript
+${restSnippet}
+\`\`\`
+
+---
+
+## 4. 주요 API 엔드포인트 요약
+| 용도 | 메서드 & 경로 | 헤더 / 바디 |
+| --- | --- | --- |
+| 직접 로그인 | \`POST ${oneidOrigin}/api/auth/login\` | \`{ "username": "...", "password": "..." }\` |
+| 유저 정보 조회 | \`GET ${oneidOrigin}/api/v1/userinfo\` | \`Authorization: Bearer <token>\` |
+| 토큰 검증 (서버용) | \`POST ${oneidOrigin}/api/v1/token/verify\` | \`X-API-Key: ${keyText}\`, \`{ "token": "..." }\` |
+| OAuth2 토큰 교환 | \`POST ${oneidOrigin}/api/oauth/token\` | \`{ "client_id", "redirect_uri", "code", "code_verifier" }\` |
+
+---
+
+## 5. 주의사항
+- **API Key**는 서버/앱 비밀값으로 관리하고, 브라우저 공개 코드에는 노출하지 마세요.
+- 브라우저 OAuth2 로그인 시 \`redirect_uri\`는 위 목록에 등록된 주소와 일치해야 합니다 (ONEID 개발자 페이지에서 언제든 수정 가능).
+`;
+}
+
+function downloadReadme(client, apiKey) {
+  const md = buildReadmeMarkdown(client, apiKey);
+  const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `ONEID_${client.client_id}_README.md`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function showIssuedKeyBox(titleText, client, apiKey) {
+  issuedKeyBox.hidden = false;
+  issuedKeyBox.innerHTML = `
+    <strong>${escapeHtml(titleText)} (이 창을 닫으면 다시 볼 수 없습니다):</strong><br>
+    <code style="display:inline-block;margin:6px 0;">${escapeHtml(apiKey)}</code><br>
+    <button type="button" id="downloadIssuedReadmeBtn" class="button small-btn" style="margin-top:6px;">연동 가이드 README.md 다운로드</button>
+  `;
+  document.querySelector("#downloadIssuedReadmeBtn")?.addEventListener("click", () => {
+    downloadReadme(client, apiKey);
+  });
 }
 
 function renderClients(clients) {
@@ -98,6 +177,7 @@ function renderClients(clients) {
       </div>
       <div class="dev-actions">
         <button type="button" class="button small-btn save-uris-btn">URI 저장</button>
+        <button type="button" class="button secondary small-btn download-readme-btn">가이드 README.md</button>
         <button type="button" class="button secondary small-btn toggle-active-btn">${c.is_active ? "비활성화" : "활성화"}</button>
         <button type="button" class="button secondary small-btn rotate-key-btn">API Key 재발급</button>
         <button type="button" class="button danger-btn small-btn delete-client-btn">삭제</button>
@@ -110,6 +190,10 @@ function renderClients(clients) {
         <pre class="dev-code">${escapeHtml(restCode)}</pre>
       </details>
     `;
+
+    item.querySelector(".download-readme-btn").addEventListener("click", () => {
+      downloadReadme(c, "");
+    });
 
     item.querySelector(".save-uris-btn").addEventListener("click", async () => {
       const uris = parseUris(item.querySelector(".edit-uris").value);
@@ -146,8 +230,8 @@ function renderClients(clients) {
           method: "POST",
           token,
         });
-        issuedKeyBox.hidden = false;
-        issuedKeyBox.innerHTML = `<strong>${escapeHtml(res.client_id)} 새 API Key (이 창을 닫으면 다시 볼 수 없습니다):</strong><br><code>${escapeHtml(res.api_key)}</code>`;
+        showIssuedKeyBox(`${res.client_id} 새 API Key`, c, res.api_key);
+        downloadReadme(c, res.api_key);
         await loadClients();
       } catch (err) {
         showMessage(devMessage, err.message, true);
@@ -193,12 +277,12 @@ createClientBtn.addEventListener("click", async () => {
       token,
       body: { client_id: clientId, app_name: appName, redirect_uris: redirectUris },
     });
-    issuedKeyBox.hidden = false;
-    issuedKeyBox.innerHTML = `<strong>${escapeHtml(res.client_id)} 등록 완료! API Key (한 번만 표시됩니다):</strong><br><code>${escapeHtml(res.api_key)}</code>`;
+    showIssuedKeyBox(`${res.client_id} 등록 완료! API Key`, res, res.api_key);
+    downloadReadme(res, res.api_key);
     newClientId.value = "";
     newAppName.value = "";
     newRedirectUris.value = "";
-    showMessage(devMessage, "새 앱이 등록되었습니다. 이제 환경변수 없이 바로 연동할 수 있습니다.");
+    showMessage(devMessage, "새 앱이 등록되었고 연동 가이드 README.md가 다운로드되었습니다.");
     await loadClients();
   } catch (err) {
     showMessage(devMessage, err.message, true);
