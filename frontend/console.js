@@ -43,17 +43,26 @@ function buildFrontendSnippet(clientId) {
 <button onclick="OneID.login()">ONEID로 로그인</button>`;
 }
 
-function buildBackendSnippet() {
-  return `// 백엔드에서 토큰 검증 (환경변수 불필요)
-const res = await fetch("${oneidOrigin}/api/v1/token/verify", {
+function buildRestSnippet() {
+  return `// 웹이 아니어도(게임·앱·봇·서버) HTTP 요청만으로 바로 로그인 & 검증 가능
+// 1) 직접 로그인
+const loginRes = await fetch("${oneidOrigin}/api/auth/login", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ username: "아이디", password: "비밀번호" })
+});
+const { access_token, user } = await loginRes.json();
+
+// 2) 서버/앱에서 토큰 검증
+const verifyRes = await fetch("${oneidOrigin}/api/v1/token/verify", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
     "X-API-Key": "발급받은_API_KEY"
   },
-  body: JSON.stringify({ token: req.body.token })
+  body: JSON.stringify({ token: access_token })
 });
-const data = await res.json(); // { valid: true, user: { id, username, nickname, role } }`;
+const verified = await verifyRes.json(); // { valid: true, user: { id, username, nickname, role } }`;
 }
 
 function renderClients(clients) {
@@ -72,7 +81,7 @@ function renderClients(clients) {
 
     const urisText = (c.redirect_uris || []).join("\n");
     const feCode = buildFrontendSnippet(c.client_id);
-    const beCode = buildBackendSnippet();
+    const restCode = buildRestSnippet();
 
     item.innerHTML = `
       <div class="dev-app-head">
@@ -94,11 +103,11 @@ function renderClients(clients) {
         <button type="button" class="button danger-btn small-btn delete-client-btn">삭제</button>
       </div>
       <details style="margin-top:10px;">
-        <summary style="cursor:pointer;font-weight:700;">연동 코드 보기 (프론트엔드 3줄 / 백엔드 검증)</summary>
-        <p style="margin:8px 0 4px;font-size:13px;font-weight:700;">프론트엔드 (HTML/JS)</p>
+        <summary style="cursor:pointer;font-weight:700;">연동 코드 보기 (브라우저 SDK / REST API)</summary>
+        <p style="margin:8px 0 4px;font-size:13px;font-weight:700;">브라우저 OAuth2 SDK (웹)</p>
         <pre class="dev-code">${escapeHtml(feCode)}</pre>
-        <p style="margin:8px 0 4px;font-size:13px;font-weight:700;">백엔드 토큰 검증</p>
-        <pre class="dev-code">${escapeHtml(beCode)}</pre>
+        <p style="margin:8px 0 4px;font-size:13px;font-weight:700;">범용 REST API (게임·모바일·데스크톱·봇·백엔드)</p>
+        <pre class="dev-code">${escapeHtml(restCode)}</pre>
       </details>
     `;
 

@@ -1637,10 +1637,16 @@ def _clean_redirect_uris(uris: list[str]) -> list[str]:
         if not u:
             continue
         parsed = urlsplit(u)
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        scheme = (parsed.scheme or "").lower()
+        if scheme in ("javascript", "data", "vbscript", "file") or not re.fullmatch(r"[a-z][a-z0-9+.-]*", scheme):
             raise HTTPException(
                 status_code=400,
-                detail=f"올바른 http/https Redirect URI가 아닙니다: {u}",
+                detail=f"허용되지 않는 Redirect URI 스킴입니다: {u}",
+            )
+        if scheme in ("http", "https") and not parsed.netloc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"올바른 Redirect URI가 아닙니다: {u}",
             )
         if u not in cleaned:
             cleaned.append(u)

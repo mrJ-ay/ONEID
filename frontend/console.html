@@ -94,7 +94,7 @@
       <div>
         <p class="eyebrow">DEVELOPER</p>
         <h1>ONEID 개발자</h1>
-        <p class="intro">환경변수 수정이나 재배포 없이 새 사이트(Client ID)와 Redirect URI를 등록하고 바로 로그인 API를 연동하세요.</p>
+        <p class="intro">웹·모바일·데스크톱·게임·봇 어디서나 환경변수 설정이나 재배포 없이 바로 연결해 쓰는 통합 로그인 서비스입니다.</p>
       </div>
     </section>
 
@@ -102,19 +102,19 @@
 
     <div id="devConsoleBody" hidden>
       <section class="dev-card">
-        <h2>새 앱(서비스) 등록</h2>
+        <h2>새 서비스 / 앱 등록</h2>
         <div class="dev-form-grid">
           <div class="dev-field">
             <label for="newClientId">Client ID (영문 소문자, 숫자, -, _)</label>
-            <input id="newClientId" type="text" placeholder="예: my-awesome-app" maxlength="63">
+            <input id="newClientId" type="text" placeholder="예: my-service" maxlength="63">
           </div>
           <div class="dev-field">
             <label for="newAppName">서비스 이름</label>
-            <input id="newAppName" type="text" placeholder="예: 내 멋진 웹사이트" maxlength="80">
+            <input id="newAppName" type="text" placeholder="예: 내 앱 / 게임 / 봇" maxlength="80">
           </div>
           <div class="dev-field">
-            <label for="newRedirectUris">Redirect URI (줄바꿈 또는 쉼표로 여러 개 입력 가능)</label>
-            <textarea id="newRedirectUris" rows="3" placeholder="https://my-app.onrender.com/&#10;http://localhost:3000/"></textarea>
+            <label for="newRedirectUris">Redirect URI (웹 주소 또는 앱 커스텀 스킴, 여러 개 입력 가능)</label>
+            <textarea id="newRedirectUris" rows="3" placeholder="https://my-app.onrender.com/&#10;http://localhost:3000/&#10;myapp://callback"></textarea>
           </div>
           <div>
             <button id="createClientBtn" type="button" class="button">앱 등록 &amp; API Key 발급</button>
