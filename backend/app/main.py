@@ -20,7 +20,7 @@ app.add_middleware(
     allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-API-Key"],
 )
 app.include_router(auth_router)
 
@@ -63,6 +63,98 @@ async def enforce_ip_bans(request: Request, call_next):
 
 
 
+
+
+
+@app.on_event("startup")
+def on_startup():
+    try:
+        initialize_database()
+    except Exception as e:
+        print(f"Database init error: {e}")
+
+@app.middleware("http")
+async def check_ip_block(request, call_next):
+    # Check if request has admin token - admins bypass IP block
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        token = auth_header.split(" ", 1)[1].strip()
+        if token:
+            try:
+                from jose import jwt
+                from app.config import get_settings
+                from app.database import get_connection
+                settings = get_settings()
+                payload = jwt.decode(
+                    token,
+                    settings.oneid_jwt_secret,
+                    algorithms=["HS256"],
+                    issuer=settings.oneid_issuer_url,
+                    options={"verify_aud": False},
+                )
+                if payload.get("role") == "admin":
+                    return await call_next(request)
+            except Exception:
+                pass
+
+    # Get client IP
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        client_ip = forwarded.split(",")[0].strip()
+    else:
+        client_ip = request.client.host if request.client else "127.0.0.1"
+    # Allow login endpoint to bypass IP block (so admin can always log in)
+    if request.url.path == "/api/auth/login":
+        return await call_next(request)
+
+    # Check if IP is blocked (check full IP and /24 prefix)
+    try:
+        from app.database import get_connection
+        # Ensure tables exist
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS oneid_ip_blocks (
+                        ip_prefix TEXT PRIMARY KEY,
+                        reason TEXT,
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                        blocked_by TEXT
+                    )
+                """)
+                cur.execute("""
+                    ALTER TABLE oneid_users
+                    ADD COLUMN IF NOT EXISTS last_ip TEXT
+                """)
+        with get_connection() as conn:
+            # Check exact IP
+            row = conn.execute(
+                "SELECT 1 FROM oneid_ip_blocks WHERE ip_prefix = %s",
+                (client_ip,),
+            ).fetchone()
+            if row:
+                from fastapi.responses import JSONResponse
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "접근이 차단된 IP입니다."},
+                )
+            # Check /24 prefix
+            parts = client_ip.split(".")
+            if len(parts) == 4:
+                prefix = ".".join(parts[:3]) + ".0/24"
+                row = conn.execute(
+                    "SELECT 1 FROM oneid_ip_blocks WHERE ip_prefix = %s",
+                    (prefix,),
+                ).fetchone()
+                if row:
+                    from fastapi.responses import JSONResponse
+                    return JSONResponse(
+                        status_code=403,
+                        content={"detail": "접근이 차단된 IP입니다."},
+                    )
+    except Exception:
+        pass  # Don't block on DB errors
+
+    return await call_next(request)
 
 @app.middleware("http")
 async def no_cache_static(request, call_next):

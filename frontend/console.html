@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ONEID 개발자 콘솔</title>
+  <link rel="stylesheet" href="style.css?v=20261129b">
+  <style>
+    .dev-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .dev-form-grid {
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .dev-field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+    .dev-field input,
+    .dev-field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .dev-app-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      background: #f8fafc;
+    }
+    .dev-app-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .dev-code {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 8px 0;
+    }
+    .dev-key-banner {
+      background: #ecfdf5;
+      border: 1px solid #10b981;
+      color: #065f46;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin: 12px 0;
+      word-break: break-all;
+    }
+    .dev-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ONEID</a>
+    <nav>
+      <a href="/account.html">내 계정</a>
+      <a href="/console.html" aria-current="page"><strong>개발자 콘솔</strong></a>
+      <a href="/docs" target="_blank" rel="noopener">API 문서</a>
+      <button id="logout" class="link-button" type="button">로그아웃</button>
+    </nav>
+  </header>
+
+  <main class="admin-wrap">
+    <section class="admin-head">
+      <div>
+        <p class="eyebrow">DEVELOPER CONSOLE</p>
+        <h1>ONEID 개발자 콘솔</h1>
+        <p class="intro">환경변수 수정이나 재배포 없이 새 사이트(Client ID)와 Redirect URI를 등록하고 바로 로그인 API를 연동하세요.</p>
+      </div>
+    </section>
+
+    <p id="devMessage" class="message" role="status">로그인 상태를 확인하는 중…</p>
+
+    <div id="devConsoleBody" hidden>
+      <section class="dev-card">
+        <h2>새 앱(서비스) 등록</h2>
+        <div class="dev-form-grid">
+          <div class="dev-field">
+            <label for="newClientId">Client ID (영문 소문자, 숫자, -, _)</label>
+            <input id="newClientId" type="text" placeholder="예: my-awesome-app" maxlength="63">
+          </div>
+          <div class="dev-field">
+            <label for="newAppName">서비스 이름</label>
+            <input id="newAppName" type="text" placeholder="예: 내 멋진 웹사이트" maxlength="80">
+          </div>
+          <div class="dev-field">
+            <label for="newRedirectUris">Redirect URI (줄바꿈 또는 쉼표로 여러 개 입력 가능)</label>
+            <textarea id="newRedirectUris" rows="3" placeholder="https://my-app.onrender.com/&#10;http://localhost:3000/"></textarea>
+          </div>
+          <div>
+            <button id="createClientBtn" type="button" class="button">앱 등록 &amp; API Key 발급</button>
+          </div>
+        </div>
+        <div id="issuedKeyBox" class="dev-key-banner" hidden></div>
+      </section>
+
+      <section class="dev-card">
+        <div class="dev-app-head">
+          <h2>내 연동 앱 목록</h2>
+          <button id="refreshClientsBtn" type="button" class="button secondary small-btn">새로고침</button>
+        </div>
+        <div id="clientList"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="console.js"></script>
+</body>
+</html>
