@@ -354,36 +354,55 @@ def require_admin(authorization: str | None) -> dict[str, Any]:
     return user
 
 
+def _normalize_uri(uri: str) -> str:
+    parts = urlsplit(uri.strip())
+    netloc = parts.netloc.lower()
+    if netloc.startswith("127.0.0.1:"):
+        netloc = "localhost:" + netloc.split(":", 1)[1]
+    elif netloc == "127.0.0.1":
+        netloc = "localhost"
+    path = parts.path
+    if path.endswith("/index.html"):
+        path = path[:-10]
+    path = path.rstrip("/")
+    return urlunsplit((parts.scheme.lower(), netloc, path, parts.query, ""))
+
+
 def _uri_matches(candidate: str, allowed_list: list[str]) -> bool:
     if candidate in allowed_list:
         return True
-    norm = candidate.rstrip("/")
-    return any(item.rstrip("/") == norm for item in allowed_list)
+    norm_cand = _normalize_uri(candidate)
+    return any(_normalize_uri(item) == norm_cand for item in allowed_list)
 
 
 def validated_redirect_uri(client_id: str, redirect_uri: str) -> str:
-    allowed = list(settings.client_redirect_uris.get(client_id, []))
+    cid = client_id.strip().lower()
+    allowed = list(settings.client_redirect_uris.get(cid, []))
 
     try:
         with get_connection() as conn:
             row = conn.execute(
                 "SELECT redirect_uris FROM oneid_clients WHERE client_id = %s AND is_active = TRUE",
-                (client_id,),
+                (cid,),
             ).fetchone()
-            if row and isinstance(row["redirect_uris"], list):
-                allowed.extend(str(u) for u in row["redirect_uris"])
+            if row:
+                raw_uris = row["redirect_uris"]
+                if isinstance(raw_uris, str):
+                    raw_uris = json.loads(raw_uris)
+                if isinstance(raw_uris, list):
+                    allowed.extend(str(u) for u in raw_uris)
     except Exception:
         pass
 
     if not _uri_matches(redirect_uri, allowed):
         print("OAUTH REDIRECT CHECK FAILED")
-        print("CLIENT_ID:", repr(client_id))
+        print("CLIENT_ID:", repr(cid))
         print("REDIRECT_URI:", repr(redirect_uri))
         print("ALLOWED_URIS:", repr(allowed))
 
         raise HTTPException(
             status_code=400,
-            detail="잘못된 리다이렉트 주소입니다.",
+            detail=f"잘못된 리다이렉트 주소입니다. (client_id={cid}, redirect_uri={redirect_uri})",
         )
 
     return redirect_uri
