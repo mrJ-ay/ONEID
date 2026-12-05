@@ -21,6 +21,24 @@ if (registerLink && oauth.client_id) {
   registerLink.href = `/register.html?${new URLSearchParams(oauth)}`;
 }
 
+const noticeText = document.querySelector("#noticeText");
+
+async function loadNotices() {
+  try {
+    const notices = await api("/api/notices");
+    if (notices && notices.length) {
+      noticeText.textContent = `[공지] ${notices[0].title}\n${notices[0].body}`;
+      noticeText.hidden = false;
+    } else {
+      noticeText.hidden = true;
+    }
+  } catch {
+    noticeText.hidden = true;
+  }
+}
+
+loadNotices();
+
 username.value = params.get("username") || "";
 
 async function continueToSite(accessToken) {

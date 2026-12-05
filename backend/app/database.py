@@ -37,13 +37,19 @@ def initialize_database() -> None:
                     suspension_reason TEXT,
                     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                    nickname_changed_at TIMESTAMPTZ
+                    nickname_changed_at TIMESTAMPTZ,
+                    last_ip TEXT
                 )
             """)
 
             cur.execute("""
                 ALTER TABLE oneid_users
                 ADD COLUMN IF NOT EXISTS nickname_changed_at TIMESTAMPTZ
+            """)
+
+            cur.execute("""
+                ALTER TABLE oneid_users
+                ADD COLUMN IF NOT EXISTS last_ip TEXT
             """)
 
             cur.execute("""
@@ -69,6 +75,16 @@ def initialize_database() -> None:
                     code_challenge TEXT NOT NULL,
                     expires_at TIMESTAMPTZ NOT NULL,
                     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS oneid_ip_blocks (
+                    ip_prefix TEXT PRIMARY KEY,
+                    reason TEXT,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    blocked_by TEXT REFERENCES oneid_users(user_id)
+                        ON DELETE SET NULL
                 )
             """)
 

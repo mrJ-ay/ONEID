@@ -10,7 +10,7 @@
   <header class="topbar">
     <a class="brand" href="/">ONEID</a>
     <nav id="topNav">
-      <a href="/console.html">개발자 콘솔</a>
+      <a href="/console.html">개발자</a>
       <a href="https://oneid-helpdesk.onrender.com" target="_blank" rel="noopener">고객센터</a>
       <a href="/login.html">로그인</a>
       <a href="/register.html">계정 만들기</a>
@@ -48,12 +48,14 @@
         const heroActions = document.querySelector("#heroActions");
         topNav.innerHTML = `
           <a href="/account.html">${user.nickname} (계정 관리)</a>
+          <a href="/console.html">개발자</a>
           <a href="https://oneid-helpdesk.onrender.com" target="_blank" rel="noopener">고객센터</a>
           ${user.is_admin ? '<a href="/admin.html"><strong>총괄관리자</strong></a>' : ""}
           <button id="topLogout" class="link-button" type="button">로그아웃</button>
         `;
         heroActions.innerHTML = `
           <a class="button" href="/account.html">내 계정 / 닉네임 변경</a>
+          <a class="button secondary" href="/console.html">개발자</a>
           <a class="button secondary" href="https://oneid-helpdesk.onrender.com" target="_blank" rel="noopener">고객센터</a>
           ${user.is_admin ? '<a class="button secondary" href="/admin.html">총괄관리자 페이지 →</a>' : ""}
           <button id="heroLogout" class="button secondary" type="button">로그아웃</button>

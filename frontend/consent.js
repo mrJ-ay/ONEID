@@ -8,7 +8,7 @@ const deny = document.querySelector("#deny");
 let supabase;
 
 function labels(scopeText) {
-  const names = { openid: "로그인 확인", profile: "사용자명과 닉네임", email: "이메일 주소", phone: "전화번호" };
+  const names = { openid: "OpenID", profile: "프로필", email: "이메일", phone: "전화번호" };
   return scopeText.split(/\s+/).filter(Boolean).map((scope) => names[scope] || scope).join(" · ");
 }
 
@@ -28,7 +28,7 @@ try {
     document.querySelector("#clientName").textContent = `${data.client?.name || data.client_name || "사이트"}에서 ONEID 로그인을 요청했습니다.`;
     document.querySelector("#scopes").textContent = `요청 정보: ${labels(scopes.join(" "))}`;
     if (scopes.includes("email") || scopes.includes("phone")) {
-      throw new Error("이 ONEID 계정은 이메일·전화번호를 사이트에 제공하지 않습니다. 해당 정보 범위를 제외하도록 사이트 설정을 변경해야 합니다.");
+      throw new Error("ONEID 계정 권한이 없습니다. 관리자에게 문의해 주세요.");
     }
     approve.disabled = false;
     deny.disabled = false;

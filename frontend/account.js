@@ -1,6 +1,7 @@
 import { api, initOneID, showMessage } from "./common.js";
 
 const message = document.querySelector("#message");
+const noticeEl = document.querySelector("#noticeText");
 const profile = document.querySelector("#profile");
 const nicknameForm = document.querySelector("#nicknameForm");
 const newNicknameInput = document.querySelector("#newNickname");
@@ -37,7 +38,7 @@ function renderUser(user) {
     const remText = days > 0 ? `${days}일 ${hours}시간` : hours > 0 ? `${hours}시간 ${mins}분` : `${mins}분`;
     newNicknameInput.disabled = true;
     nicknameSubmit.disabled = true;
-    nicknameCooldownNote.textContent = `쿨타임 적용 중 · ${remText} 후 다시 변경할 수 있습니다.`;
+    nicknameCooldownNote.textContent = `${remText} 후에 다시 변경할 수 있습니다.`;
   } else {
     newNicknameInput.disabled = false;
     nicknameSubmit.disabled = false;
@@ -57,6 +58,17 @@ try {
   const user = await api("/api/auth/me", { token });
   renderUser(user);
   message.textContent = "ONEID에 로그인되어 있습니다.";
+  try {
+    const notices = await api("/api/notices");
+    if (notices && notices.length) {
+      noticeEl.textContent = `[공지] ${notices[0].title}\n${notices[0].body}`;
+      noticeEl.hidden = false;
+    } else {
+      noticeEl.hidden = true;
+    }
+  } catch {
+    noticeEl.hidden = true;
+  }
 } catch (error) {
   showMessage(message, error.message || "계정 정보를 불러오지 못했습니다.", true);
   if (error.message === "로그인이 필요합니다.") setTimeout(() => location.assign("/login.html"), 700);

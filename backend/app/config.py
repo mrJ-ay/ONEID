@@ -44,11 +44,15 @@ class Settings(BaseSettings):
 
     @property
     def allowed_origins(self) -> list[str]:
-        return [
+        origins = [
             origin.strip()
             for origin in self.oneid_allowed_origins.split(",")
             if origin.strip()
         ]
+        for extra in ("https://axis-seven-eta.vercel.app", "https://atelier-wiki.onrender.com", "http://localhost:3100", "http://127.0.0.1:3100"):
+            if extra not in origins:
+                origins.append(extra)
+        return origins
 
     @property
     def client_redirect_uris(self) -> dict[str, list[str]]:
@@ -90,6 +94,12 @@ class Settings(BaseSettings):
                 "http://localhost:3018/",
                 "http://127.0.0.1:3018/",
             ],
+            "chiaro": [
+                "https://chiaro-kappa.vercel.app/",
+                "https://chiaro-kappa.vercel.app",
+                "http://localhost:3017/",
+                "http://127.0.0.1:3017/",
+            ],
             "prison": [
                 "https://prison-gold.vercel.app/",
                 "https://prison-gold.vercel.app",
@@ -107,6 +117,16 @@ class Settings(BaseSettings):
                 "https://veritas-beta-nine.vercel.app",
                 "http://localhost:3028/",
                 "http://127.0.0.1:3028/",
+            ],
+            "axis": [
+                "https://axis-seven-eta.vercel.app/",
+                "https://axis-seven-eta.vercel.app",
+                "http://localhost:3100/",
+                "http://127.0.0.1:3100/",
+            ],
+            "atelier-wiki": [
+                "https://atelier-wiki.onrender.com/login/oneid/callback",
+                "http://localhost:3000/login/oneid/callback",
             ],
         }
         for cid, ulist in builtin_uris.items():
