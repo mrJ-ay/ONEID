@@ -77,7 +77,7 @@
         state: state
       });
 
-      global.location.assign(`${config.baseUrl}/oauth-consent.html?${params.toString()}`);
+      global.location.assign(`${config.baseUrl}/login.html?${params.toString()}`);
     },
 
     async handleCallback() {
